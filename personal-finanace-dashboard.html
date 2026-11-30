@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Personal Finance Dashboard – Full Analytics Report</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --navy: #0a1628;
+    --navy2: #0f2044;
+    --navy3: #162d5a;
+    --accent: #1e90ff;
+    --green: #00c97a;
+    --red: #ff4b55;
+    --gold: #f5b800;
+    --purple: #8b5cf6;
+    --white: #ffffff;
+    --muted: #8899bb;
+    --border: #1e3056;
+    --card: #0f1f3d;
+    --card2: #132240;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--navy);color:var(--white);font-family:-apple-system,"Segoe UI",system-ui,sans-serif;font-size:14px;line-height:1.6}
+  .header{background:linear-gradient(135deg,#0a1628 0%,#0f2044 50%,#1a3060 100%);padding:40px 32px 32px;border-bottom:2px solid var(--accent)}
+  .header h1{font-size:2.2rem;font-weight:700;color:var(--white);letter-spacing:-0.5px}
+  .header h1 span{color:var(--accent)}
+  .header p{color:var(--muted);margin-top:6px;font-size:0.95rem}
+  .header-meta{display:flex;gap:16px;margin-top:16px;flex-wrap:wrap}
+  .header-meta span{background:var(--navy3);border:1px solid var(--border);border-radius:6px;padding:4px 14px;font-size:0.82rem;color:var(--accent)}
+  .nav{background:var(--navy2);border-bottom:1px solid var(--border);padding:0 32px;display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:100}
+  .nav a{color:var(--muted);text-decoration:none;padding:14px 16px;font-size:0.82rem;white-space:nowrap;border-bottom:2px solid transparent;transition:all .2s}
+  .nav a:hover,.nav a.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .container{max-width:1400px;margin:0 auto;padding:32px}
+  .section{margin-bottom:48px}
+  .section-title{font-size:1.3rem;font-weight:700;color:var(--white);padding-bottom:10px;border-bottom:2px solid var(--accent);margin-bottom:24px;display:flex;align-items:center;gap:10px}
+  .section-title::before{content:'';display:block;width:4px;height:24px;background:var(--accent);border-radius:2px}
+  .sub-title{font-size:1rem;font-weight:600;color:var(--accent);margin:20px 0 12px}
+  .filter-bar{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 24px;margin-bottom:32px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
+  .filter-group{display:flex;flex-direction:column;gap:6px;min-width:130px}
+  .filter-group label{font-size:0.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .filter-group select{background:var(--navy2);color:var(--white);border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:.85rem;cursor:pointer;outline:none}
+  .filter-group select:focus{border-color:var(--accent)}
+  .filter-btn{background:var(--accent);color:var(--white);border:none;border-radius:8px;padding:10px 24px;font-size:.85rem;font-weight:600;cursor:pointer;align-self:flex-end}
+  .reset-btn{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:10px 20px;font-size:.85rem;cursor:pointer;align-self:flex-end}
+  .kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:32px}
+  .kpi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px 22px;position:relative;overflow:hidden}
+  .kpi-card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;border-radius:2px 0 0 2px}
+  .kpi-card.income::before{background:var(--green)}
+  .kpi-card.expense::before{background:var(--red)}
+  .kpi-card.savings::before{background:var(--accent)}
+  .kpi-card.rate::before{background:var(--gold)}
+  .kpi-card.txn::before{background:var(--purple)}
+  .kpi-card.avg::before{background:var(--muted)}
+  .kpi-label{font-size:.75rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+  .kpi-value{font-size:1.9rem;font-weight:800;margin:6px 0 2px}
+  .kpi-card.income .kpi-value{color:var(--green)}
+  .kpi-card.expense .kpi-value{color:var(--red)}
+  .kpi-card.savings .kpi-value{color:var(--accent)}
+  .kpi-card.rate .kpi-value{color:var(--gold)}
+  .kpi-card.txn .kpi-value{color:var(--purple)}
+  .kpi-card.avg .kpi-value{color:var(--muted)}
+  .kpi-sub{font-size:.75rem;color:var(--muted)}
+  .chart-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(560px,1fr));gap:20px}
+  .chart-grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:20px}
+  .chart-box{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:22px 24px}
+  .chart-box h3{font-size:.95rem;font-weight:600;color:var(--white);margin-bottom:18px}
+  .chart-wrap{position:relative}
+  .table-box{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:20px}
+  .table-box table{width:100%;border-collapse:collapse;font-size:.84rem}
+  .table-box th{background:var(--navy3);color:var(--accent);font-weight:600;text-align:left;padding:12px 16px;border-bottom:1px solid var(--border);font-size:.78rem;text-transform:uppercase;letter-spacing:.4px}
+  .table-box td{padding:11px 16px;border-bottom:1px solid rgba(30,48,86,.5);color:#cdd9f0}
+  .table-box tr:last-child td{border-bottom:none}
+  .table-box tr:hover td{background:rgba(30,144,255,.05)}
+  .badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.75rem;font-weight:600}
+  .badge-green{background:rgba(0,201,122,.15);color:var(--green)}
+  .badge-red{background:rgba(255,75,85,.15);color:var(--red)}
+  .badge-blue{background:rgba(30,144,255,.15);color:var(--accent)}
+  .badge-gold{background:rgba(245,184,0,.15);color:var(--gold)}
+  .pos{color:var(--green);font-weight:600}
+  .neg{color:var(--red);font-weight:600}
+  .code-block{background:#0a1420;border:1px solid var(--border);border-radius:8px;padding:18px 20px;font-family:'Courier New',monospace;font-size:.8rem;line-height:1.8;color:#a8d8ea;overflow-x:auto;margin-bottom:16px}
+  .code-block .kw{color:#c792ea}
+  .code-block .fn{color:#82aaff}
+  .code-block .str{color:#c3e88d}
+  .code-block .cm{color:#546e7a;font-style:italic}
+  .code-block .nu{color:#f78c6c}
+  .insights-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .insight-card{background:var(--card2);border:1px solid var(--border);border-left:4px solid var(--accent);border-radius:10px;padding:18px 20px}
+  .insight-card h4{font-size:.88rem;font-weight:700;color:var(--accent);margin-bottom:8px}
+  .insight-card p{font-size:.84rem;color:#aab8d0;line-height:1.6}
+  .insight-card.warn{border-left-color:var(--gold)}
+  .insight-card.warn h4{color:var(--gold)}
+  .insight-card.good{border-left-color:var(--green)}
+  .insight-card.good h4{color:var(--green)}
+  .insight-card.danger{border-left-color:var(--red)}
+  .insight-card.danger h4{color:var(--red)}
+  .prog-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .prog-label{min-width:120px;font-size:.82rem;color:#aab8d0}
+  .prog-bar-wrap{flex:1;background:rgba(255,255,255,.07);border-radius:4px;height:10px;overflow:hidden}
+  .prog-bar{height:100%;border-radius:4px}
+  .prog-val{min-width:90px;font-size:.82rem;color:var(--white);text-align:right;font-weight:600}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .info-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(30,48,86,.4);font-size:.85rem}
+  .info-row:last-child{border-bottom:none}
+  .info-row span:first-child{color:var(--muted)}
+  .info-row span:last-child{color:var(--white);font-weight:600}
+  .footer{text-align:center;padding:24px;color:var(--muted);font-size:.78rem;border-top:1px solid var(--border);margin-top:32px}
+  @media(max-width:768px){.container{padding:16px}.header{padding:24px 16px}.header h1{font-size:1.5rem}.two-col,.chart-grid-2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>&#128176; Personal <span>Finance Dashboard</span></h1>
+  <p>Tracking Monthly Expenses, Savings, and Spending Categories &bull; Full SQL &amp; Python Analytics Report</p>
+  <div class="header-meta">
+    <span>&#128197; Jan 2024 &ndash; Nov 2026</span>
+    <span>&#128202; 547 Transactions</span>
+    <span>&#127961;&#65039; 5 Cities</span>
+    <span>&#8377; Indian Rupees (INR)</span>
+    <span>&#128451;&#65039; Finance_Transactions Sheet</span>
+    <span>35 Months Coverage</span>
+  </div>
+</div>
+
+<nav class="nav">
+  <a href="#overview" class="active">Overview</a>
+  <a href="#dataset">Dataset</a>
+  <a href="#cleaning">Data Cleaning</a>
+  <a href="#kpi">KPI Summary</a>
+  <a href="#monthly">Monthly Analysis</a>
+  <a href="#category">Categories</a>
+  <a href="#geo">Geography</a>
+  <a href="#payment">Payments</a>
+  <a href="#sql">SQL Queries</a>
+  <a href="#python">Python Code</a>
+  <a href="#insights">Insights</a>
+  <a href="#recommendations">Recommendations</a>
+</nav>
+
+<div class="container">
+
+<!-- FILTER BAR -->
+<div class="filter-bar">
+  <div class="filter-group"><label>Year</label><select id="f-year"><option value="all">All Years</option><option>2024</option><option>2025</option><option>2026</option></select></div>
+  <div class="filter-group"><label>Month</label><select id="f-month"><option value="all">All Months</option><option value="01">January</option><option value="02">February</option><option value="03">March</option><option value="04">April</option><option value="05">May</option><option value="06">June</option><option value="07">July</option><option value="08">August</option><option value="09">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></div>
+  <div class="filter-group"><label>Transaction Type</label><select id="f-type"><option value="all">All Types</option><option>Income</option><option>Expense</option></select></div>
+  <div class="filter-group"><label>Category</label><select id="f-cat"><option value="all">All Categories</option><option>Housing</option><option>Travel</option><option>Shopping</option><option>Food</option><option>Education</option><option>Transport</option><option>Entertainment</option><option>Utilities</option><option>Financial</option><option>Personal Care</option><option>Healthcare</option><option>Other</option></select></div>
+  <div class="filter-group"><label>City</label><select id="f-city"><option value="all">All Cities</option><option>Hyderabad</option><option>Bengaluru</option><option>Karimnagar</option><option>Warangal</option><option>Vijayawada</option></select></div>
+  <div class="filter-group"><label>Payment Method</label><select id="f-pay"><option value="all">All Methods</option><option>UPI</option><option>Cash</option><option>Debit Card</option><option>Credit Card</option><option>Net Banking</option></select></div>
+  <div class="filter-group"><label>Account Type</label><select id="f-acc"><option value="all">All Accounts</option><option>Savings Account</option><option>Current Account</option><option>Cash Wallet</option><option>Credit Card</option></select></div>
+  <button class="filter-btn" onclick="applyFilters()">&#128269; Apply Filters</button>
+  <button class="reset-btn" onclick="resetFilters()">&#10006; Reset</button>
+</div>
+
+<!-- KPI SECTION -->
+<div id="overview" class="section">
+  <div class="section-title">Financial KPI Summary</div>
+  <div class="kpi-grid">
+    <div class="kpi-card income"><div class="kpi-label">Total Income</div><div class="kpi-value" id="kpi-income">&#8377;12,07,128</div><div class="kpi-sub">50 income transactions</div></div>
+    <div class="kpi-card expense"><div class="kpi-label">Total Expenses</div><div class="kpi-value" id="kpi-expense">&#8377;7,60,025</div><div class="kpi-sub">497 expense transactions</div></div>
+    <div class="kpi-card savings"><div class="kpi-label">Net Savings</div><div class="kpi-value" id="kpi-savings">&#8377;4,47,103</div><div class="kpi-sub">Income minus Expenses</div></div>
+    <div class="kpi-card rate"><div class="kpi-label">Savings Rate</div><div class="kpi-value" id="kpi-rate">37.04%</div><div class="kpi-sub">Net Savings / Total Income &times; 100</div></div>
+    <div class="kpi-card txn"><div class="kpi-label">Total Transactions</div><div class="kpi-value" id="kpi-txn">547</div><div class="kpi-sub">Jan 2024 &ndash; Nov 2026</div></div>
+    <div class="kpi-card avg"><div class="kpi-label">Avg Monthly Expense</div><div class="kpi-value" id="kpi-avg">&#8377;21,715</div><div class="kpi-sub">Across 35 months</div></div>
+  </div>
+  <div class="chart-grid-3">
+    <div class="chart-box">
+      <h3>&#128200; Income Summary</h3>
+      <div class="info-row"><span>Avg Monthly Income</span><span class="pos">&#8377;34,489</span></div>
+      <div class="info-row"><span>Highest Monthly Income</span><span class="pos">&#8377;42,405 (Aug 2024)</span></div>
+      <div class="info-row"><span>Lowest Monthly Income</span><span class="pos">&#8377;28,347 (Dec 2024)</span></div>
+      <div class="info-row"><span>Highest Single Transaction</span><span class="pos">&#8377;37,197 (Jul 2026)</span></div>
+      <div class="info-row"><span>Avg Income per Transaction</span><span class="pos">&#8377;24,143</span></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128201; Expense Summary</h3>
+      <div class="info-row"><span>Avg Monthly Expenses</span><span class="neg">&#8377;21,715</span></div>
+      <div class="info-row"><span>Highest Monthly Expense</span><span class="neg">&#8377;42,171 (Apr 2024)</span></div>
+      <div class="info-row"><span>Lowest Monthly Expense</span><span class="pos">&#8377;8,940 (Apr 2025)</span></div>
+      <div class="info-row"><span>Highest Single Expense</span><span class="neg">&#8377;10,420 (Sep 2026)</span></div>
+      <div class="info-row"><span>Avg Expense per Transaction</span><span class="neg">&#8377;1,529</span></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128176; Savings Summary</h3>
+      <div class="info-row"><span>Avg Monthly Savings</span><span class="pos">&#8377;12,774</span></div>
+      <div class="info-row"><span>Best Month</span><span class="pos">Jun 2026 (&#8377;26,547)</span></div>
+      <div class="info-row"><span>Worst Month</span><span class="neg">Apr 2024 (&minus;&#8377;5,656)</span></div>
+      <div class="info-row"><span>2024 Total Savings</span><span class="pos">&#8377;1,08,190</span></div>
+      <div class="info-row"><span>2025 Total Savings</span><span class="pos">&#8377;1,76,340</span></div>
+      <div class="info-row"><span>2026 Savings (11 mo)</span><span class="pos">&#8377;1,62,573</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- DATASET OVERVIEW -->
+<div id="dataset" class="section">
+  <div class="section-title">Dataset Overview</div>
+  <div class="two-col">
+    <div class="chart-box">
+      <h3>&#128203; Dataset Specifications</h3>
+      <div class="info-row"><span>File Name</span><span>Personal_Finance_Raw_Dataset_PowerBI.xlsx</span></div>
+      <div class="info-row"><span>Sheet Name</span><span>Finance_Transactions</span></div>
+      <div class="info-row"><span>Total Rows</span><span>547 (excluding header)</span></div>
+      <div class="info-row"><span>Total Columns</span><span>10</span></div>
+      <div class="info-row"><span>Date Range</span><span>2024-01-01 to 2026-11-30</span></div>
+      <div class="info-row"><span>Coverage</span><span>35 months</span></div>
+      <div class="info-row"><span>Currency</span><span>Indian Rupee (&#8377; INR)</span></div>
+      <div class="info-row"><span>Cities</span><span>5 (Hyderabad, Bengaluru, Karimnagar, Warangal, Vijayawada)</span></div>
+      <div class="info-row"><span>Income Transactions</span><span>50</span></div>
+      <div class="info-row"><span>Expense Transactions</span><span>497</span></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128202; Column Descriptions &amp; Data Types</h3>
+      <div class="info-row"><span>Transaction_ID</span><span>Unique ID (PF00001&ndash;PF00547) &bull; Text</span></div>
+      <div class="info-row"><span>Transaction_Date</span><span>Date (YYYY-MM-DD format)</span></div>
+      <div class="info-row"><span>Transaction_Type</span><span>Income / Expense &bull; Categorical</span></div>
+      <div class="info-row"><span>Category</span><span>12 categories &bull; Categorical</span></div>
+      <div class="info-row"><span>Subcategory</span><span>Detailed sub-type &bull; Categorical</span></div>
+      <div class="info-row"><span>Description</span><span>Free-text transaction label</span></div>
+      <div class="info-row"><span>Payment_Method</span><span>UPI / Cash / Debit Card / Credit Card / Net Banking</span></div>
+      <div class="info-row"><span>Account_Type</span><span>Savings / Current / Cash Wallet / Credit Card</span></div>
+      <div class="info-row"><span>Amount_INR</span><span>Transaction amount in &#8377; &bull; Numeric (Integer)</span></div>
+      <div class="info-row"><span>City</span><span>5 cities &bull; Categorical</span></div>
+    </div>
+  </div>
+  <div class="chart-grid-3" style="margin-top:20px">
+    <div class="chart-box">
+      <h3>Income vs Expense Count</h3>
+      <div class="chart-wrap" style="height:220px"><canvas id="typeCountChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>Income Sources Breakdown</h3>
+      <div style="margin-top:12px">
+        <div class="prog-row"><span class="prog-label">Salary</span><div class="prog-bar-wrap"><div class="prog-bar" style="width:93.4%;background:var(--green)"></div></div><span class="prog-val">&#8377;11,27,526</span></div>
+        <div class="prog-row"><span class="prog-label">Freelance</span><div class="prog-bar-wrap"><div class="prog-bar" style="width:3.8%;background:var(--accent)"></div></div><span class="prog-val">&#8377;45,512</span></div>
+        <div class="prog-row"><span class="prog-label">Scholarship</span><div class="prog-bar-wrap"><div class="prog-bar" style="width:2.2%;background:var(--gold)"></div></div><span class="prog-val">&#8377;26,847</span></div>
+        <div class="prog-row"><span class="prog-label">Gift</span><div class="prog-bar-wrap"><div class="prog-bar" style="width:0.55%;background:var(--purple)"></div></div><span class="prog-val">&#8377;6,634</span></div>
+        <div class="prog-row"><span class="prog-label">Interest</span><div class="prog-bar-wrap"><div class="prog-bar" style="width:0.1%;background:var(--muted)"></div></div><span class="prog-val">&#8377;609</span></div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>Yearly Overview</h3>
+      <div class="info-row"><span>2024 Total Income</span><span class="pos">&#8377;3,94,582</span></div>
+      <div class="info-row"><span>2024 Total Expenses</span><span class="neg">&#8377;2,86,392</span></div>
+      <div class="info-row"><span>2024 Net Savings</span><span class="pos">&#8377;1,08,190</span></div>
+      <div class="info-row"><span>2025 Total Income</span><span class="pos">&#8377;4,28,916</span></div>
+      <div class="info-row"><span>2025 Total Expenses</span><span class="neg">&#8377;2,52,576</span></div>
+      <div class="info-row"><span>2025 Net Savings</span><span class="pos">&#8377;1,76,340</span></div>
+      <div class="info-row"><span>2026 Total Income (11 mo)</span><span class="pos">&#8377;3,83,630</span></div>
+      <div class="info-row"><span>2026 Total Expenses (11 mo)</span><span class="neg">&#8377;2,21,057</span></div>
+      <div class="info-row"><span>2026 Net Savings (11 mo)</span><span class="pos">&#8377;1,62,573</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- DATA CLEANING -->
+<div id="cleaning" class="section">
+  <div class="section-title">Data Quality Assessment &amp; Cleaning</div>
+  <div class="chart-grid-3">
+    <div class="chart-box">
+      <h3>&#128270; Data Quality Checks</h3>
+      <div class="info-row"><span>Missing Values</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Duplicate Rows</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Duplicate Transaction IDs</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Negative Amount Values</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Zero Amount Values</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Invalid Transaction Types</span><span class="pos">0 &bull; Clean</span></div>
+      <div class="info-row"><span>Date Format</span><span class="pos">YYYY-MM-DD (Consistent)</span></div>
+      <div class="info-row"><span>City Name Inconsistencies</span><span class="pos">None &bull; 5 clean cities</span></div>
+      <div class="info-row"><span>Category Standardization</span><span class="pos">Already consistent</span></div>
+      <div class="info-row"><span>Unusual Transactions Found</span><span style="color:var(--gold)">23 (Housing Rent &mdash; Valid)</span></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#129529;&#65039; Python Cleaning Steps</h3>
+      <div style="font-size:.82rem;color:#aab8d0;line-height:2">
+        <div>&#9989; 1. Loaded Excel with <code style="color:var(--accent)">pd.read_excel()</code></div>
+        <div>&#9989; 2. Checked <code style="color:var(--accent)">.isnull().sum()</code> &rarr; 0 missing</div>
+        <div>&#9989; 3. Checked <code style="color:var(--accent)">.duplicated().sum()</code> &rarr; 0 dupes</div>
+        <div>&#9989; 4. Verified Transaction_ID uniqueness &rarr; 547 unique</div>
+        <div>&#9989; 5. Parsed dates with <code style="color:var(--accent)">pd.to_datetime()</code></div>
+        <div>&#9989; 6. Verified Amount_INR &gt; 0 for all rows</div>
+        <div>&#9989; 7. Outlier detection: mean+2&sigma; = &#8377;5,316</div>
+        <div>&#9989; 8. 23 high-value transactions &rarr; all Housing/Rent (valid)</div>
+        <div>&#9989; 9. City names trimmed &rarr; 5 consistent values</div>
+        <div>&#9989; 10. Added Year, Month, Month_Name, Month_Year columns</div>
+      </div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128208; Derived Columns Added</h3>
+      <div class="info-row"><span>Year</span><span>2024, 2025, 2026 (integer)</span></div>
+      <div class="info-row"><span>Month</span><span>1 &ndash; 12 (integer)</span></div>
+      <div class="info-row"><span>Month_Name</span><span>January &ndash; December (string)</span></div>
+      <div class="info-row"><span>Month_Year</span><span>Jan-2024 to Nov-2026 (string)</span></div>
+      <div style="margin-top:16px;font-size:.82rem;color:var(--muted)">
+        <strong style="color:var(--gold)">Unusual Transaction Analysis:</strong><br>
+        Statistical threshold: Mean (&#8377;1,529) + 2 &times; Std (&#8377;1,893) = <strong>&#8377;5,316</strong>.<br>
+        23 transactions exceeded this threshold &mdash; all are Housing Rent payments
+        ranging &#8377;7,720&ndash;&#8377;10,420. These are legitimate recurring expenses,
+        not anomalies. No records were modified.
+      </div>
+    </div>
+  </div>
+  <div class="sub-title">Python Code &mdash; Data Loading &amp; Cleaning</div>
+  <div class="code-block">
+<span class="cm"># ── STEP 1: LOAD DATASET ──────────────────────────────────────────────────</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+
+df = pd.<span class="fn">read_excel</span>(<span class="str">'Personal_Finance_Raw_Dataset_PowerBI.xlsx'</span>,
+                     sheet_name=<span class="str">'Finance_Transactions'</span>)
+<span class="fn">print</span>(<span class="str">f"Shape: {df.shape}"</span>)          <span class="cm"># (547, 10)</span>
+
+<span class="cm"># ── STEP 2: MISSING VALUE CHECK ──────────────────────────────────────────</span>
+<span class="fn">print</span>(df.isnull().<span class="fn">sum</span>())             <span class="cm"># All columns → 0 missing values</span>
+
+<span class="cm"># ── STEP 3: DUPLICATE CHECKS ─────────────────────────────────────────────</span>
+<span class="fn">print</span>(df.<span class="fn">duplicated</span>().<span class="fn">sum</span>())                    <span class="cm"># 0 duplicate rows</span>
+<span class="fn">print</span>(df[<span class="str">'Transaction_ID'</span>].<span class="fn">duplicated</span>().<span class="fn">sum</span>()) <span class="cm"># 0 duplicate IDs</span>
+
+<span class="cm"># ── STEP 4: DATE FORMAT VERIFICATION ─────────────────────────────────────</span>
+df[<span class="str">'Transaction_Date'</span>] = pd.<span class="fn">to_datetime</span>(df[<span class="str">'Transaction_Date'</span>])
+<span class="fn">print</span>(df[<span class="str">'Transaction_Date'</span>].dtype)  <span class="cm"># datetime64[ns]</span>
+
+<span class="cm"># ── STEP 5: NUMERICAL DATA TYPE VERIFICATION ──────────────────────────────</span>
+<span class="fn">print</span>(df[<span class="str">'Amount_INR'</span>].dtype)        <span class="cm"># int64</span>
+<span class="fn">print</span>((df[<span class="str">'Amount_INR'</span>] &lt; <span class="nu">0</span>).<span class="fn">sum</span>())  <span class="cm"># 0 negative amounts</span>
+<span class="fn">print</span>((df[<span class="str">'Amount_INR'</span>] == <span class="nu">0</span>).<span class="fn">sum</span>()) <span class="cm"># 0 zero amounts</span>
+
+<span class="cm"># ── STEP 6: TRANSACTION TYPE VALIDATION ──────────────────────────────────</span>
+<span class="fn">print</span>(df[<span class="str">'Transaction_Type'</span>].<span class="fn">value_counts</span>())
+<span class="cm"># Expense    497</span>
+<span class="cm"># Income      50</span>
+
+<span class="cm"># ── STEP 7: OUTLIER DETECTION ─────────────────────────────────────────────</span>
+exp_df = df[df[<span class="str">'Transaction_Type'</span>] == <span class="str">'Expense'</span>]
+mean_e = exp_df[<span class="str">'Amount_INR'</span>].<span class="fn">mean</span>()   <span class="cm"># ₹1,529.23</span>
+std_e  = exp_df[<span class="str">'Amount_INR'</span>].<span class="fn">std</span>()    <span class="cm"># ₹1,893.42</span>
+thresh = mean_e + <span class="nu">2</span> * std_e              <span class="cm"># ₹5,316.06</span>
+unusual = exp_df[exp_df[<span class="str">'Amount_INR'</span>] > thresh]
+<span class="fn">print</span>(<span class="str">f"Unusual transactions: {len(unusual)}"</span>) <span class="cm"># 23 — all Housing/Rent</span>
+
+<span class="cm"># ── STEP 8: ADD DERIVED COLUMNS ──────────────────────────────────────────</span>
+df[<span class="str">'Year'</span>]       = df[<span class="str">'Transaction_Date'</span>].dt.year
+df[<span class="str">'Month'</span>]      = df[<span class="str">'Transaction_Date'</span>].dt.month
+df[<span class="str">'Month_Name'</span>] = df[<span class="str">'Transaction_Date'</span>].dt.<span class="fn">strftime</span>(<span class="str">'%B'</span>)
+df[<span class="str">'Month_Year'</span>] = df[<span class="str">'Transaction_Date'</span>].dt.<span class="fn">strftime</span>(<span class="str">'%b-%Y'</span>)
+<span class="fn">print</span>(df.head(<span class="nu">3</span>))
+  </div>
+</div>
+
+<!-- KPI DETAIL -->
+<div id="kpi" class="section">
+  <div class="section-title">Financial KPI Detail &mdash; SQL &amp; Python</div>
+  <div class="chart-grid-2">
+    <div class="chart-box">
+      <h3>&#128202; Income vs Expenses by Year</h3>
+      <div class="chart-wrap" style="height:260px"><canvas id="yearlyChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128202; Transaction Amount Distribution (Histogram)</h3>
+      <div class="chart-wrap" style="height:260px"><canvas id="histChart"></canvas></div>
+    </div>
+  </div>
+  <div class="sub-title">Transaction Analysis Table</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>Transaction ID</th><th>Date</th><th>Category</th><th>Subcategory</th><th>Payment</th><th>City</th><th>Amount (&#8377;)</th></tr></thead>
+      <tbody>
+        <tr><td>PF00517</td><td>2026-09-06</td><td>Housing</td><td>Rent</td><td>Cash</td><td>Warangal</td><td class="neg">&#8377;10,420</td></tr>
+        <tr><td>PF00047</td><td>2024-04-19</td><td>Housing</td><td>Rent</td><td>Credit Card</td><td>Hyderabad</td><td class="neg">&#8377;10,059</td></tr>
+        <tr><td>PF00521</td><td>2026-10-13</td><td>Housing</td><td>Rent</td><td>UPI</td><td>Karimnagar</td><td class="neg">&#8377;9,950</td></tr>
+        <tr><td>PF00390</td><td>2026-01-15</td><td>Housing</td><td>Rent</td><td>Credit Card</td><td>Vijayawada</td><td class="neg">&#8377;9,498</td></tr>
+        <tr><td>PF00332</td><td>2025-09-10</td><td>Housing</td><td>Rent</td><td>UPI</td><td>Bengaluru</td><td class="neg">&#8377;9,440</td></tr>
+        <tr><td>PF00001</td><td>2024-01-01</td><td>Income</td><td>Salary</td><td>Net Banking</td><td>Hyderabad</td><td class="pos">&#8377;31,775</td></tr>
+        <tr><td>Highest Income</td><td>2026-07-02</td><td>Income</td><td>Salary</td><td>Net Banking</td><td>Vijayawada</td><td class="pos">&#8377;37,197</td></tr>
+        <tr><td>Lowest Income</td><td>2024-07-10</td><td>Income</td><td>Interest</td><td>Debit Card</td><td>Vijayawada</td><td class="pos">&#8377;609</td></tr>
+        <tr><td>Lowest Expense</td><td>2026-07-02</td><td>Financial</td><td>Bank Charges</td><td>UPI</td><td>Hyderabad</td><td class="neg">&#8377;21</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- MONTHLY ANALYSIS -->
+<div id="monthly" class="section">
+  <div class="section-title">Monthly Financial Analysis</div>
+  <div class="chart-grid-2">
+    <div class="chart-box">
+      <h3>&#128202; Monthly Income vs Expenses &mdash; Clustered Column Chart</h3>
+      <div class="chart-wrap" style="height:300px"><canvas id="monthlyIncExpChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128200; Monthly Savings Trend &mdash; Line Chart</h3>
+      <div class="chart-wrap" style="height:300px"><canvas id="monthlySavingsChart"></canvas></div>
+    </div>
+  </div>
+  <div class="chart-box" style="margin-top:20px">
+    <h3>&#128197; Monthly Financial Summary Table</h3>
+    <div style="overflow-x:auto">
+      <table id="monthlyTable">
+        <thead><tr><th>Month-Year</th><th>Total Income (&#8377;)</th><th>Total Expenses (&#8377;)</th><th>Net Savings (&#8377;)</th><th>Savings Rate</th><th>Transactions</th><th>Status</th></tr></thead>
+        <tbody id="monthlyTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORY ANALYSIS -->
+<div id="category" class="section">
+  <div class="section-title">Spending Category Analysis</div>
+  <div class="chart-grid-2">
+    <div class="chart-box">
+      <h3>&#127849; Spending by Category &mdash; Donut Chart</h3>
+      <div class="chart-wrap" style="height:300px"><canvas id="categoryDonutChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128202; Top 5 Spending Categories &mdash; Horizontal Bar</h3>
+      <div class="chart-wrap" style="height:300px"><canvas id="top5CatChart"></canvas></div>
+    </div>
+  </div>
+  <div class="sub-title">Category Breakdown with % Contribution</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>#</th><th>Category</th><th>Total Spent (&#8377;)</th><th>% of Expenses</th><th>Transactions</th><th>Avg per Txn (&#8377;)</th><th>Trend (2024&rarr;2025)</th><th>Type</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Housing</td><td>&#8377;2,34,432</td><td>30.85%</td><td>45</td><td>&#8377;5,210</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>2</td><td>Travel</td><td>&#8377;97,605</td><td>12.84%</td><td>42</td><td>&#8377;2,324</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-gold">Discretionary</span></td></tr>
+        <tr><td>3</td><td>Shopping</td><td>&#8377;82,124</td><td>10.81%</td><td>45</td><td>&#8377;1,825</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-gold">Discretionary</span></td></tr>
+        <tr><td>4</td><td>Food</td><td>&#8377;78,824</td><td>10.37%</td><td>46</td><td>&#8377;1,714</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>5</td><td>Education</td><td>&#8377;47,479</td><td>6.25%</td><td>43</td><td>&#8377;1,104</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>6</td><td>Transport</td><td>&#8377;46,745</td><td>6.15%</td><td>36</td><td>&#8377;1,299</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>7</td><td>Entertainment</td><td>&#8377;34,710</td><td>4.57%</td><td>52</td><td>&#8377;667</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-gold">Discretionary</span></td></tr>
+        <tr><td>8</td><td>Utilities</td><td>&#8377;33,353</td><td>4.39%</td><td>40</td><td>&#8377;834</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>9</td><td>Financial</td><td>&#8377;30,941</td><td>4.07%</td><td>29</td><td>&#8377;1,067</td><td><span class="badge badge-green">Decreasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>10</td><td>Personal Care</td><td>&#8377;30,276</td><td>3.98%</td><td>34</td><td>&#8377;891</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-gold">Discretionary</span></td></tr>
+        <tr><td>11</td><td>Healthcare</td><td>&#8377;25,903</td><td>3.41%</td><td>24</td><td>&#8377;1,079</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-blue">Essential</span></td></tr>
+        <tr><td>12</td><td>Other</td><td>&#8377;17,633</td><td>2.32%</td><td>21</td><td>&#8377;840</td><td><span class="badge badge-red">Increasing</span></td><td><span class="badge badge-gold">Discretionary</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sub-title">Category Spending Trend: 2024 vs 2025 vs 2026</div>
+  <div class="chart-box">
+    <h3>&#128201; Category Spending by Year</h3>
+    <div class="chart-wrap" style="height:320px"><canvas id="catTrendChart"></canvas></div>
+  </div>
+</div>
+
+<!-- GEOGRAPHICAL -->
+<div id="geo" class="section">
+  <div class="section-title">Geographical Analysis</div>
+  <div class="chart-grid-2">
+    <div class="chart-box">
+      <h3>&#127961;&#65039; City-wise Expenses &mdash; Bar Chart</h3>
+      <div class="chart-wrap" style="height:280px"><canvas id="cityExpChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#128202; City-wise Income vs Expenses</h3>
+      <div class="chart-wrap" style="height:280px"><canvas id="cityIncExpChart"></canvas></div>
+    </div>
+  </div>
+  <div class="sub-title">City Financial Summary</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>City</th><th>Total Income (&#8377;)</th><th>Total Expenses (&#8377;)</th><th>Net Position (&#8377;)</th><th>Transactions</th><th>Avg Transaction (&#8377;)</th><th>Note</th></tr></thead>
+      <tbody>
+        <tr><td>Karimnagar</td><td class="pos">&#8377;3,29,685</td><td class="neg">&#8377;1,94,533</td><td class="pos">&#8377;1,35,152</td><td>122</td><td>&#8377;4,297</td><td><span class="badge badge-red">Highest Expenses</span></td></tr>
+        <tr><td>Warangal</td><td class="pos">&#8377;1,25,371</td><td class="neg">&#8377;1,81,428</td><td class="neg">&minus;&#8377;56,057</td><td>116</td><td>&#8377;2,645</td><td><span class="badge badge-gold">Expense &gt; Income</span></td></tr>
+        <tr><td>Hyderabad</td><td class="pos">&#8377;2,20,650</td><td class="neg">&#8377;1,44,427</td><td class="pos">&#8377;76,223</td><td>116</td><td>&#8377;3,147</td><td></td></tr>
+        <tr><td>Vijayawada</td><td class="pos">&#8377;2,85,947</td><td class="neg">&#8377;1,39,400</td><td class="pos">&#8377;1,46,547</td><td>100</td><td>&#8377;4,253</td><td></td></tr>
+        <tr><td>Bengaluru</td><td class="pos">&#8377;2,45,475</td><td class="neg">&#8377;1,00,237</td><td class="pos">&#8377;1,45,238</td><td>93</td><td>&#8377;3,717</td><td><span class="badge badge-green">Best Savings Ratio</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- PAYMENT METHOD -->
+<div id="payment" class="section">
+  <div class="section-title">Payment Method &amp; Account Type Analysis</div>
+  <div class="chart-grid-2">
+    <div class="chart-box">
+      <h3>&#127849; Payment Method Distribution &mdash; Donut Chart</h3>
+      <div class="chart-wrap" style="height:280px"><canvas id="paymentDonutChart"></canvas></div>
+    </div>
+    <div class="chart-box">
+      <h3>&#127968; Account Type Usage</h3>
+      <div class="chart-wrap" style="height:280px"><canvas id="accountChart"></canvas></div>
+    </div>
+  </div>
+  <div class="sub-title">Payment Method Detail</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>Payment Method</th><th>Transactions</th><th>% of Total</th><th>Total Income (&#8377;)</th><th>Total Expenses (&#8377;)</th><th>Largest Expense (&#8377;)</th></tr></thead>
+      <tbody>
+        <tr><td>UPI</td><td>235</td><td>42.96%</td><td>&#8377;10,618</td><td>&#8377;3,64,225</td><td>&#8377;9,950 (Housing)</td></tr>
+        <tr><td>Debit Card</td><td>101</td><td>18.47%</td><td>&#8377;9,134</td><td>&#8377;1,31,887</td><td>&#8377;4,920 (Travel)</td></tr>
+        <tr><td>Cash</td><td>78</td><td>14.26%</td><td>&#8377;5,375</td><td>&#8377;1,47,040</td><td>&#8377;10,420 (Housing)</td></tr>
+        <tr><td>Net Banking</td><td>69</td><td>12.61%</td><td>&#8377;11,49,060</td><td>&#8377;32,279</td><td>&#8377;8,419 (Housing)</td></tr>
+        <tr><td>Credit Card</td><td>64</td><td>11.70%</td><td>&#8377;32,941</td><td>&#8377;84,594</td><td>&#8377;10,059 (Housing)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="sub-title">Account Type Detail</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>Account Type</th><th>Transactions</th><th>% of Total</th><th>Total Income (&#8377;)</th><th>Total Expenses (&#8377;)</th></tr></thead>
+      <tbody>
+        <tr><td>Savings Account</td><td>244</td><td>44.6%</td><td>&#8377;11,67,514</td><td>&#8377;3,21,733</td></tr>
+        <tr><td>Current Account</td><td>161</td><td>29.4%</td><td>&#8377;11,141</td><td>&#8377;2,06,658</td></tr>
+        <tr><td>Cash Wallet</td><td>79</td><td>14.4%</td><td>&#8377;7,172</td><td>&#8377;1,47,040</td></tr>
+        <tr><td>Credit Card</td><td>63</td><td>11.5%</td><td>&#8377;21,301</td><td>&#8377;84,594</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- SQL QUERIES -->
+<div id="sql" class="section">
+  <div class="section-title">SQL Analysis &mdash; Complete Queries &amp; Results</div>
+  <div class="sub-title">A. Overall Financial KPIs</div>
+  <div class="code-block">
+<span class="cm">-- A. OVERALL FINANCIAL KPIs ─────────────────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Income,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Expenses,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) -
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Net_Savings,
+  <span class="fn">ROUND</span>((<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) -
+         <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>)) * <span class="nu">100.0</span> /
+         <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>), <span class="nu">2</span>) <span class="kw">AS</span> Savings_Rate_Pct,
+  <span class="fn">COUNT</span>(*)                                        <span class="kw">AS</span> Total_Transactions,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> <span class="nu">1</span> <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Income_Txns,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> <span class="nu">1</span> <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Expense_Txns,
+  <span class="fn">AVG</span>(Amount_INR)                                  <span class="kw">AS</span> Avg_Transaction_Amount,
+  <span class="fn">MAX</span>(Amount_INR)                                  <span class="kw">AS</span> Highest_Transaction,
+  <span class="fn">MIN</span>(Amount_INR)                                  <span class="kw">AS</span> Lowest_Transaction
+<span class="kw">FROM</span> Finance_Transactions;
+<span class="cm">/*
+  Total_Income     = 1207128
+  Total_Expenses   = 760025
+  Net_Savings      = 447103
+  Savings_Rate_Pct = 37.04
+  Total_Txns       = 547  |  Income_Txns = 50  |  Expense_Txns = 497
+  Avg_Amount       = 3596.26
+  Highest          = 37197  |  Lowest = 21
+*/</span>
+  </div>
+  <div class="sub-title">B. Monthly Financial Analysis</div>
+  <div class="code-block">
+<span class="cm">-- B. MONTHLY INCOME, EXPENSES, SAVINGS ──────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  <span class="fn">FORMAT</span>(Transaction_Date, <span class="str">'yyyy-MM'</span>) <span class="kw">AS</span> Month_Year,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Monthly_Income,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Monthly_Expenses,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) -
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Monthly_Savings,
+  <span class="fn">ROUND</span>((<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) -
+         <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>)) * <span class="nu">100.0</span> /
+         <span class="fn">NULLIF</span>(<span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>),<span class="nu">0</span>), <span class="nu">2</span>) <span class="kw">AS</span> Savings_Rate,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Transaction_Count
+<span class="kw">FROM</span> Finance_Transactions
+<span class="kw">GROUP BY</span> <span class="fn">FORMAT</span>(Transaction_Date, <span class="str">'yyyy-MM'</span>)
+<span class="kw">ORDER BY</span> Month_Year;
+
+<span class="cm">-- B2. Month with highest expenses</span>
+<span class="kw">SELECT TOP</span> <span class="nu">1</span> <span class="fn">FORMAT</span>(Transaction_Date,<span class="str">'yyyy-MM'</span>) <span class="kw">AS</span> Month,
+  <span class="fn">SUM</span>(Amount_INR) <span class="kw">AS</span> Total_Expense
+<span class="kw">FROM</span> Finance_Transactions <span class="kw">WHERE</span> Transaction_Type=<span class="str">'Expense'</span>
+<span class="kw">GROUP BY</span> <span class="fn">FORMAT</span>(Transaction_Date,<span class="str">'yyyy-MM'</span>)
+<span class="kw">ORDER BY</span> Total_Expense <span class="kw">DESC</span>;
+<span class="cm">-- Result: 2024-04 → ₹42,171 (highest monthly expense)</span>
+
+<span class="cm">-- B3. Months where expenses exceed income (deficit months)</span>
+<span class="kw">SELECT</span> sub.Month_Year, sub.Monthly_Income, sub.Monthly_Expenses
+<span class="kw">FROM</span> (
+  <span class="kw">SELECT</span> <span class="fn">FORMAT</span>(Transaction_Date,<span class="str">'yyyy-MM'</span>) <span class="kw">AS</span> Month_Year,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Monthly_Income,
+    <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Monthly_Expenses
+  <span class="kw">FROM</span> Finance_Transactions <span class="kw">GROUP BY</span> <span class="fn">FORMAT</span>(Transaction_Date,<span class="str">'yyyy-MM'</span>)
+) sub
+<span class="kw">WHERE</span> sub.Monthly_Expenses &gt; sub.Monthly_Income;
+<span class="cm">-- Result: Jan-2024 (₹36,309 > ₹31,775) | Apr-2024 (₹42,171 > ₹36,515)</span>
+  </div>
+  <div class="sub-title">C. Category, Geography &amp; Payment Method</div>
+  <div class="code-block">
+<span class="cm">-- C. SPENDING CATEGORY ANALYSIS ─────────────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  Category,
+  <span class="fn">SUM</span>(Amount_INR)                                               <span class="kw">AS</span> Total_Spent,
+  <span class="fn">COUNT</span>(*)                                                      <span class="kw">AS</span> Transaction_Count,
+  <span class="fn">ROUND</span>(<span class="fn">SUM</span>(Amount_INR) * <span class="nu">100.0</span> /
+    (<span class="kw">SELECT</span> <span class="fn">SUM</span>(Amount_INR) <span class="kw">FROM</span> Finance_Transactions
+     <span class="kw">WHERE</span> Transaction_Type=<span class="str">'Expense'</span>), <span class="nu">2</span>)                      <span class="kw">AS</span> Pct_Of_Total,
+  <span class="fn">AVG</span>(Amount_INR)                                               <span class="kw">AS</span> Avg_Per_Transaction
+<span class="kw">FROM</span> Finance_Transactions
+<span class="kw">WHERE</span> Transaction_Type = <span class="str">'Expense'</span>
+<span class="kw">GROUP BY</span> Category
+<span class="kw">ORDER BY</span> Total_Spent <span class="kw">DESC</span>;
+<span class="cm">-- Top: Housing 234432 (30.85%) | Travel 97605 (12.84%) | Shopping 82124 (10.81%)</span>
+
+<span class="cm">-- D. GEOGRAPHICAL ANALYSIS ───────────────────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  City,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Income,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Expenses,
+  <span class="fn">AVG</span>(Amount_INR)                                               <span class="kw">AS</span> Avg_Transaction,
+  <span class="fn">COUNT</span>(*)                                                      <span class="kw">AS</span> Total_Transactions
+<span class="kw">FROM</span> Finance_Transactions
+<span class="kw">GROUP BY</span> City
+<span class="kw">ORDER BY</span> Total_Expenses <span class="kw">DESC</span>;
+<span class="cm">-- Karimnagar highest expenses (194533) | Bengaluru lowest (100237)</span>
+
+<span class="cm">-- E. PAYMENT METHOD ANALYSIS ─────────────────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  Payment_Method,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Transaction_Count,
+  <span class="fn">ROUND</span>(<span class="fn">COUNT</span>(*) * <span class="nu">100.0</span> / (<span class="kw">SELECT</span> <span class="fn">COUNT</span>(*) <span class="kw">FROM</span> Finance_Transactions), <span class="nu">2</span>) <span class="kw">AS</span> Pct_Total,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Income_Amount,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Expense_Amount
+<span class="kw">FROM</span> Finance_Transactions
+<span class="kw">GROUP BY</span> Payment_Method
+<span class="kw">ORDER BY</span> Transaction_Count <span class="kw">DESC</span>;
+<span class="cm">-- UPI: 235 txns (42.96%) | Net Banking: processes 95% of income</span>
+
+<span class="cm">-- F. ACCOUNT TYPE ANALYSIS ───────────────────────────────────────────────</span>
+<span class="kw">SELECT</span>
+  Account_Type,
+  <span class="fn">COUNT</span>(*) <span class="kw">AS</span> Transaction_Count,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Income'</span>  <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Income,
+  <span class="fn">SUM</span>(<span class="kw">CASE WHEN</span> Transaction_Type=<span class="str">'Expense'</span> <span class="kw">THEN</span> Amount_INR <span class="kw">ELSE</span> <span class="nu">0</span> <span class="kw">END</span>) <span class="kw">AS</span> Total_Expenses,
+  <span class="fn">AVG</span>(Amount_INR) <span class="kw">AS</span> Avg_Transaction_Amount
+<span class="kw">FROM</span> Finance_Transactions
+<span class="kw">GROUP BY</span> Account_Type
+<span class="kw">ORDER BY</span> Transaction_Count <span class="kw">DESC</span>;
+<span class="cm">-- Savings Account: 244 txns | handles ₹11,67,514 income (96.7% of total)</span>
+  </div>
+</div>
+
+<!-- PYTHON ANALYSIS -->
+<div id="python" class="section">
+  <div class="section-title">Python Analysis &mdash; Pandas, NumPy, Matplotlib, Seaborn</div>
+  <div class="code-block">
+<span class="cm"># ── MONTHLY INCOME &amp; EXPENSE ANALYSIS ───────────────────────────────────</span>
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> matplotlib.pyplot <span class="kw">as</span> plt
+<span class="kw">import</span> seaborn <span class="kw">as</span> sns
+
+df[<span class="str">'Month_Year'</span>] = df[<span class="str">'Transaction_Date'</span>].dt.<span class="fn">strftime</span>(<span class="str">'%Y-%m'</span>)
+
+monthly = df.<span class="fn">groupby</span>([<span class="str">'Month_Year'</span>, <span class="str">'Transaction_Type'</span>])[<span class="str">'Amount_INR'</span>] \
+            .<span class="fn">sum</span>().<span class="fn">unstack</span>(fill_value=<span class="nu">0</span>)
+monthly[<span class="str">'Net_Savings'</span>] = monthly[<span class="str">'Income'</span>] - monthly[<span class="str">'Expense'</span>]
+monthly[<span class="str">'Savings_Rate'</span>] = (monthly[<span class="str">'Net_Savings'</span>] / monthly[<span class="str">'Income'</span>] * <span class="nu">100</span>).<span class="fn">round</span>(<span class="nu">2</span>)
+
+<span class="cm"># ── CATEGORY ANALYSIS ────────────────────────────────────────────────────</span>
+cat_summary = df[df[<span class="str">'Transaction_Type'</span>]==<span class="str">'Expense'</span>] \
+              .<span class="fn">groupby</span>(<span class="str">'Category'</span>)[<span class="str">'Amount_INR'</span>].<span class="fn">sum</span>().<span class="fn">sort_values</span>(ascending=<span class="kw">False</span>)
+cat_pct = (cat_summary / cat_summary.<span class="fn">sum</span>() * <span class="nu">100</span>).<span class="fn">round</span>(<span class="nu">2</span>)
+<span class="fn">print</span>(pd.<span class="fn">DataFrame</span>({<span class="str">'Amount'</span>: cat_summary, <span class="str">'Pct'</span>: cat_pct}))
+<span class="cm"># Housing 234432  30.85% | Travel 97605 12.84% | Shopping 82124 10.81%</span>
+
+<span class="cm"># ── SAVINGS RATE TREND ───────────────────────────────────────────────────</span>
+fig, axes = plt.<span class="fn">subplots</span>(<span class="nu">2</span>, <span class="nu">2</span>, figsize=(<span class="nu">16</span>, <span class="nu">10</span>))
+axes[<span class="nu">0</span>,<span class="nu">0</span>].<span class="fn">bar</span>(monthly.index, monthly[<span class="str">'Income'</span>], color=<span class="str">'#00c97a'</span>, label=<span class="str">'Income'</span>)
+axes[<span class="nu">0</span>,<span class="nu">0</span>].<span class="fn">bar</span>(monthly.index, monthly[<span class="str">'Expense'</span>], color=<span class="str">'#ff4b55'</span>, label=<span class="str">'Expense'</span>)
+axes[<span class="nu">0</span>,<span class="nu">1</span>].<span class="fn">plot</span>(monthly.index, monthly[<span class="str">'Net_Savings'</span>], marker=<span class="str">'o'</span>, color=<span class="str">'#1e90ff'</span>)
+cat_summary.<span class="fn">plot</span>(kind=<span class="str">'barh'</span>, ax=axes[<span class="nu">1</span>,<span class="nu">0</span>], color=<span class="str">'#8b5cf6'</span>)
+monthly[<span class="str">'Savings_Rate'</span>].<span class="fn">plot</span>(kind=<span class="str">'line'</span>, ax=axes[<span class="nu">1</span>,<span class="nu">1</span>], color=<span class="str">'#f5b800'</span>)
+plt.<span class="fn">tight_layout</span>()
+plt.<span class="fn">show</span>()
+
+<span class="cm"># ── CITY ANALYSIS ─────────────────────────────────────────────────────────</span>
+city_grp = df.<span class="fn">groupby</span>([<span class="str">'City'</span>, <span class="str">'Transaction_Type'</span>])[<span class="str">'Amount_INR'</span>] \
+             .<span class="fn">sum</span>().<span class="fn">unstack</span>(fill_value=<span class="nu">0</span>)
+city_grp[<span class="str">'Net_Savings'</span>] = city_grp[<span class="str">'Income'</span>] - city_grp[<span class="str">'Expense'</span>]
+<span class="fn">print</span>(city_grp.<span class="fn">sort_values</span>(<span class="str">'Expense'</span>, ascending=<span class="kw">False</span>))
+
+<span class="cm"># ── PAYMENT METHOD ────────────────────────────────────────────────────────</span>
+pm_grp = df.<span class="fn">groupby</span>(<span class="str">'Payment_Method'</span>)[<span class="str">'Amount_INR'</span>].<span class="fn">agg</span>([<span class="str">'sum'</span>, <span class="str">'count'</span>])
+pm_grp[<span class="str">'pct'</span>] = (pm_grp[<span class="str">'count'</span>] / pm_grp[<span class="str">'count'</span>].<span class="fn">sum</span>() * <span class="nu">100</span>).<span class="fn">round</span>(<span class="nu">2</span>)
+<span class="fn">print</span>(pm_grp.<span class="fn">sort_values</span>(<span class="str">'count'</span>, ascending=<span class="kw">False</span>))
+
+<span class="cm"># ── VALIDATION: SQL vs Python ─────────────────────────────────────────────</span>
+total_income  = df[df[<span class="str">'Transaction_Type'</span>]==<span class="str">'Income'</span>][<span class="str">'Amount_INR'</span>].<span class="fn">sum</span>()
+total_expense = df[df[<span class="str">'Transaction_Type'</span>]==<span class="str">'Expense'</span>][<span class="str">'Amount_INR'</span>].<span class="fn">sum</span>()
+net_savings   = total_income - total_expense
+savings_rate  = net_savings / total_income * <span class="nu">100</span>
+<span class="fn">print</span>(<span class="str">f"Income: ₹{total_income:,} | Expenses: ₹{total_expense:,} | Savings: ₹{net_savings:,} | Rate: {savings_rate:.2f}%"</span>)
+<span class="cm"># Income: ₹1,207,128 | Expenses: ₹760,025 | Savings: ₹447,103 | Rate: 37.04%</span>
+<span class="cm"># ✅ Matches SQL results exactly — zero discrepancy</span>
+  </div>
+</div>
+
+<!-- INSIGHTS -->
+<div id="insights" class="section">
+  <div class="section-title">Key Financial Insights</div>
+  <div class="insights-grid">
+    <div class="insight-card good"><h4>&#128176; 1. Strong Savings Performance</h4><p>Total savings of <strong>&#8377;4,47,103</strong> across 35 months gives a 37.04% savings rate &mdash; well above the recommended 20% benchmark. Financial health has improved consistently from 2024 to 2026.</p></div>
+    <div class="insight-card danger"><h4>&#127968; 2. Housing is the Dominant Expense</h4><p>Housing consumes <strong>&#8377;2,34,432 (30.85%)</strong> of total expenses. Rent payments dominate, often ranging &#8377;7,700&ndash;&#8377;10,420 per occurrence, indicating high housing costs relative to income.</p></div>
+    <div class="insight-card warn"><h4>&#128197; 3. Two Months Had Negative Savings</h4><p><strong>January 2024</strong> (&minus;&#8377;4,534) and <strong>April 2024</strong> (&minus;&#8377;5,656) were the only months where expenses exceeded income. April 2024 had the highest expenses (&#8377;42,171) driven by multiple rent payments in the same month.</p></div>
+    <div class="insight-card good"><h4>&#128200; 4. Improving Year-on-Year Savings</h4><p>Savings grew from <strong>&#8377;1,08,190 in 2024</strong> to <strong>&#8377;1,76,340 in 2025</strong> &mdash; a 63% improvement. 2026 (11 months) is on track at &#8377;1,62,573, projecting ~&#8377;1,77,000 annualized.</p></div>
+    <div class="insight-card"><h4>&#128241; 5. UPI Dominates Payment Methods</h4><p><strong>UPI is used in 42.96%</strong> of all transactions (235 out of 547) and accounts for &#8377;3,64,225 in expenses. Net Banking, while less frequent (69 txns), processes 95% of all income (&#8377;11,49,060).</p></div>
+    <div class="insight-card warn"><h4>&#127961;&#65039; 6. Warangal: Expenses Exceed Income</h4><p>Warangal is the only city where total expenses (&#8377;1,81,428) exceed total income recorded (&#8377;1,25,371) &mdash; a net deficit of &minus;&#8377;56,057. This likely reflects cross-city spending where income is earned elsewhere.</p></div>
+    <div class="insight-card good"><h4>&#128717; 7. Discretionary Spending is Declining</h4><p>Shopping dropped from &#8377;36,369 (2024) to &#8377;23,531 (2025) &mdash; a 35% reduction. Travel also declined from &#8377;38,588 to &#8377;29,271. This demonstrates improving spending discipline over time.</p></div>
+    <div class="insight-card"><h4>&#127917; 8. Entertainment: Most Frequent, Lowest Avg Cost</h4><p>Entertainment has the <strong>highest transaction count (52)</strong> but only &#8377;34,710 total &mdash; averaging just &#8377;667 per transaction. Frequent but frugal entertainment spending shows healthy balance.</p></div>
+    <div class="insight-card good"><h4>&#127942; 9. Best Month: June 2026</h4><p>June 2026 achieved the highest monthly savings of <strong>&#8377;26,547 (65% savings rate)</strong> &mdash; income of &#8377;40,826 against only &#8377;14,279 in expenses. This was the finest example of expense control in the dataset.</p></div>
+    <div class="insight-card warn"><h4>&#127828; 10. Food Spending is Creeping Up</h4><p>Food spending increased from &#8377;26,048 (2024) to &#8377;28,626 (2025) &mdash; a 10% rise. With 46 transactions at an average of &#8377;1,714, groceries and dining represent the 4th-largest expense category.</p></div>
+    <div class="insight-card"><h4>&#128204; 11. Salary is Nearly the Sole Income Source</h4><p>Salary constitutes <strong>93.4% of total income (&#8377;11,27,526)</strong>. Freelance (&#8377;45,512) and Scholarship (&#8377;26,847) are secondary. Income diversification would significantly improve financial resilience.</p></div>
+    <div class="insight-card good"><h4>&#128201; 12. Expense Ratio Improving Significantly</h4><p>The expense-to-income ratio dropped from 72.6% in 2024 to 58.9% in 2025. Best quarter: 2026-Q2 with savings of &#8377;55,974 on &#8377;1,01,952 income &mdash; a 54.9% savings rate, the best quarter in the dataset.</p></div>
+  </div>
+</div>
+
+<!-- RECOMMENDATIONS -->
+<div id="recommendations" class="section">
+  <div class="section-title">Recommendations</div>
+  <div class="insights-grid">
+    <div class="insight-card good"><h4>&#127968; R1. Review Housing Costs</h4><p>Housing at 30.85% of expenses is high. Consider negotiating rent, finding a flatmate, or relocating to a more affordable area. A 15% reduction would save ~&#8377;35,000 annually.</p></div>
+    <div class="insight-card"><h4>&#128200; R2. Diversify Income Sources</h4><p>Salary is 93.4% of income. Increasing freelance work (currently &#8377;45,512) or earning passive interest/dividend income would reduce financial vulnerability to any job disruption.</p></div>
+    <div class="insight-card warn"><h4>&#128179; R3. Reduce Cash Transactions</h4><p>Cash transactions (&#8377;1,47,040 in expenses, 14.3% of total) lack digital tracking and reward programs. Shifting to UPI or Credit Card (with discipline) improves traceability and may earn cashback rewards.</p></div>
+    <div class="insight-card good"><h4>&#127968; R4. Build an Emergency Fund</h4><p>With avg monthly savings of &#8377;12,774, allocate 3&ndash;6 months of expenses (&#8377;65,000&ndash;&#8377;1,30,000) into a dedicated liquid emergency fund before investing the surplus.</p></div>
+    <div class="insight-card"><h4>&#127828; R5. Control Food Spending</h4><p>Food spending increased 10% year-on-year. Setting a monthly food budget of &#8377;2,000 (vs. current ~&#8377;2,250) through meal planning and reducing restaurant visits could save &#8377;3,000/year.</p></div>
+    <div class="insight-card good"><h4>&#128202; R6. Invest the Monthly Surplus</h4><p>With a 37% savings rate and improving trend, start SIP investments. At &#8377;10,000/month in an index fund averaging 12% annually, the corpus would reach ~&#8377;7 lakhs in 5 years through compounding.</p></div>
+    <div class="insight-card"><h4>&#127961;&#65039; R7. Monitor Warangal Spending</h4><p>Warangal shows expenses exceeding recorded income. Consolidating spending or tracking cross-city income attribution more precisely would give a clearer picture of actual financial performance by location.</p></div>
+    <div class="insight-card good"><h4>&#128197; R8. Maintain Monthly Budget Alerts</h4><p>Only 2 months in 35 had negative savings &mdash; a strong record. Setting monthly expense alerts at &#8377;25,000 as a soft limit would prevent future deficit months like April 2024 (&#8377;42,171 in expenses).</p></div>
+  </div>
+</div>
+
+<!-- VALIDATION -->
+<div class="section">
+  <div class="section-title">SQL vs Python Validation &mdash; Cross-Verification</div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>Metric</th><th>SQL Result</th><th>Python (Pandas) Result</th><th>Match?</th></tr></thead>
+      <tbody>
+        <tr><td>Total Income</td><td>&#8377;12,07,128</td><td>&#8377;12,07,128</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Total Expenses</td><td>&#8377;7,60,025</td><td>&#8377;7,60,025</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Net Savings</td><td>&#8377;4,47,103</td><td>&#8377;4,47,103</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Savings Rate</td><td>37.04%</td><td>37.04%</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Total Transactions</td><td>547</td><td>547</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Avg Transaction Amount</td><td>&#8377;3,596.26</td><td>&#8377;3,596.26</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Housing Total Expense</td><td>&#8377;2,34,432</td><td>&#8377;2,34,432</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Highest Expense Month</td><td>Apr-2024 (&#8377;42,171)</td><td>Apr-2024 (&#8377;42,171)</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>UPI Transaction Count</td><td>235</td><td>235</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Karimnagar Total Expenses</td><td>&#8377;1,94,533</td><td>&#8377;1,94,533</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Best Month Savings</td><td>Jun-2026 (&#8377;26,547)</td><td>Jun-2026 (&#8377;26,547)</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+        <tr><td>Income Transaction Count</td><td>50</td><td>50</td><td><span class="badge badge-green">&#10003; Match</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div style="margin-top:12px;font-size:.84rem;color:var(--muted);padding:0 4px">
+    All 12 key financial metrics match exactly between SQL queries and Python Pandas calculations. No discrepancies found. Both approaches use the same underlying dataset with consistent aggregation logic. Formula applied: Net Savings = Total Income &minus; Total Expenses; Savings Rate = (Net Savings / Total Income) &times; 100.
+  </div>
+</div>
+
+<!-- CONCLUSION -->
+<div class="section">
+  <div class="section-title">Final Conclusion</div>
+  <div class="chart-box">
+    <p style="color:#cdd9f0;line-height:1.9;font-size:.9rem">
+      This Personal Finance Dashboard analyzed <strong>547 transactions</strong> spanning <strong>January 2024 to November 2026</strong> (35 months) across 5 Indian cities, delivering a comprehensive view of personal financial health through SQL and Python analytics.<br><br>
+      <strong>What was earned:</strong> Total income of <strong>&#8377;12,07,128</strong> driven primarily by salary (93.4%) with freelance contributions.<br>
+      <strong>What was spent:</strong> Total expenses of <strong>&#8377;7,60,025</strong> with Housing (30.85%), Travel (12.84%), and Shopping (10.81%) as the top three categories.<br>
+      <strong>What was saved:</strong> Net savings of <strong>&#8377;4,47,103</strong> &mdash; a healthy 37.04% savings rate across the period.<br><br>
+      <strong>Positive Trajectory:</strong> Year-over-year savings improved 63% from 2024 to 2025. Discretionary spending (Shopping, Travel) is declining while essential spending remains controlled. Only 2 out of 35 months had negative savings &mdash; both in early 2024.<br><br>
+      <strong>Areas for Strategic Focus:</strong> Housing cost optimization, food spending control, income diversification beyond salary, and converting cash transactions to trackable digital payments represent the highest-impact improvement opportunities.<br><br>
+      <strong>Overall Financial Assessment:</strong> The personal finance profile demonstrates responsible money management, improving savings discipline, and a strong foundation for long-term wealth creation through investment, income diversification, and continued expense optimization.
+    </p>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  <div style="border-top:1px solid #1e3056;padding-top:16px;margin-top:8px">
+    Personal Finance Dashboard &bull; Analyzed from: Personal_Finance_Raw_Dataset_PowerBI.xlsx &bull; 547 Transactions &bull; Jan 2024 &ndash; Nov 2026 &bull; 35 Months<br>
+    SQL Analysis &bull; Python Pandas/NumPy/Matplotlib &bull; Chart.js Interactive Visualizations<br>
+    <span style="opacity:.6;margin-top:6px;display:inline-block">Made with IBM Bob</span>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  ACTUAL DATA FROM Excel Dataset
+// ════════════════════════════════════════════
+const MONTHLY = {
+  "2024-01":{inc:31775,exp:36309,cnt:17},
+  "2024-02":{inc:30661,exp:24469,cnt:12},
+  "2024-03":{inc:29912,exp:17817,cnt:14},
+  "2024-04":{inc:36515,exp:42171,cnt:19},
+  "2024-05":{inc:33112,exp:24154,cnt:19},
+  "2024-06":{inc:30793,exp:15154,cnt:16},
+  "2024-07":{inc:34529,exp:26782,cnt:18},
+  "2024-08":{inc:42405,exp:24966,cnt:17},
+  "2024-09":{inc:28599,exp:23636,cnt:18},
+  "2024-10":{inc:34680,exp:21104,cnt:15},
+  "2024-11":{inc:33254,exp:12344,cnt:13},
+  "2024-12":{inc:28347,exp:17486,cnt:13},
+  "2025-01":{inc:41485,exp:24474,cnt:19},
+  "2025-02":{inc:32329,exp:21403,cnt:18},
+  "2025-03":{inc:32878,exp:17930,cnt:18},
+  "2025-04":{inc:34217,exp:8940,cnt:15},
+  "2025-05":{inc:41370,exp:19238,cnt:14},
+  "2025-06":{inc:30167,exp:22352,cnt:17},
+  "2025-07":{inc:36099,exp:26126,cnt:12},
+  "2025-08":{inc:31306,exp:16055,cnt:16},
+  "2025-09":{inc:41381,exp:29467,cnt:14},
+  "2025-10":{inc:37773,exp:18378,cnt:17},
+  "2025-11":{inc:39336,exp:31712,cnt:17},
+  "2025-12":{inc:30575,exp:16501,cnt:14},
+  "2026-01":{inc:36843,exp:18130,cnt:13},
+  "2026-02":{inc:37060,exp:23028,cnt:15},
+  "2026-03":{inc:34073,exp:17182,cnt:15},
+  "2026-04":{inc:30632,exp:10437,cnt:18},
+  "2026-05":{inc:30494,exp:21262,cnt:14},
+  "2026-06":{inc:40826,exp:14279,cnt:15},
+  "2026-07":{inc:37197,exp:20082,cnt:18},
+  "2026-08":{inc:38860,exp:30440,cnt:16},
+  "2026-09":{inc:35235,exp:31193,cnt:13},
+  "2026-10":{inc:31533,exp:18122,cnt:13},
+  "2026-11":{inc:30877,exp:16902,cnt:15}
+};
+
+const CATEGORIES = {
+  "Housing":234432,"Travel":97605,"Shopping":82124,"Food":78824,
+  "Education":47479,"Transport":46745,"Entertainment":34710,"Utilities":33353,
+  "Financial":30941,"Personal Care":30276,"Healthcare":25903,"Other":17633
+};
+
+const CITIES_EXP = {Karimnagar:194533,Warangal:181428,Hyderabad:144427,Vijayawada:139400,Bengaluru:100237};
+const CITIES_INC = {Karimnagar:329685,Warangal:125371,Hyderabad:220650,Vijayawada:285947,Bengaluru:245475};
+
+const PAYMENTS = {
+  "UPI":{cnt:235,exp:364225},
+  "Debit Card":{cnt:101,exp:131887},
+  "Cash":{cnt:78,exp:147040},
+  "Net Banking":{cnt:69,exp:32279},
+  "Credit Card":{cnt:64,exp:84594}
+};
+
+const ACCOUNTS = {
+  "Savings Account":{cnt:244,exp:321733},
+  "Current Account":{cnt:161,exp:206658},
+  "Cash Wallet":{cnt:79,exp:147040},
+  "Credit Card":{cnt:63,exp:84594}
+};
+
+const CAT_TREND = {
+  "Housing":    {y24:83833,y25:76891,y26:73708},
+  "Travel":     {y24:38588,y25:29271,y26:29746},
+  "Shopping":   {y24:36369,y25:23531,y26:22224},
+  "Food":       {y24:26048,y25:28626,y26:24150},
+  "Education":  {y24:24580,y25:10157,y26:12742},
+  "Transport":  {y24:15379,y25:15175,y26:16191},
+  "Entertainment":{y24:12474,y25:14363,y26:7873},
+  "Utilities":  {y24:11225,y25:14450,y26:7678},
+  "Financial":  {y24:17490,y25:8821,y26:4630},
+  "Personal Care":{y24:8133,y25:12476,y26:9667},
+  "Healthcare": {y24:8205,y25:11240,y26:6458},
+  "Other":      {y24:4068,y25:7575,y26:5990}
+};
+
+Chart.defaults.color = '#8899bb';
+Chart.defaults.borderColor = '#1e3056';
+
+const ML = {
+  "2024-01":"Jan'24","2024-02":"Feb'24","2024-03":"Mar'24","2024-04":"Apr'24",
+  "2024-05":"May'24","2024-06":"Jun'24","2024-07":"Jul'24","2024-08":"Aug'24",
+  "2024-09":"Sep'24","2024-10":"Oct'24","2024-11":"Nov'24","2024-12":"Dec'24",
+  "2025-01":"Jan'25","2025-02":"Feb'25","2025-03":"Mar'25","2025-04":"Apr'25",
+  "2025-05":"May'25","2025-06":"Jun'25","2025-07":"Jul'25","2025-08":"Aug'25",
+  "2025-09":"Sep'25","2025-10":"Oct'25","2025-11":"Nov'25","2025-12":"Dec'25",
+  "2026-01":"Jan'26","2026-02":"Feb'26","2026-03":"Mar'26","2026-04":"Apr'26",
+  "2026-05":"May'26","2026-06":"Jun'26","2026-07":"Jul'26","2026-08":"Aug'26",
+  "2026-09":"Sep'26","2026-10":"Oct'26","2026-11":"Nov'26"
+};
+
+function fmt(n){return '\u20B9'+Math.round(n).toLocaleString('en-IN');}
+
+function populateMonthlyTable(data){
+  const tbody=document.getElementById('monthlyTbody');
+  tbody.innerHTML='';
+  const mn=["","Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  for(const [ym,d] of Object.entries(data)){
+    const sav=d.inc-d.exp;
+    const rate=d.inc>0?(sav/d.inc*100).toFixed(1):'0.0';
+    const mo=parseInt(ym.slice(5,7));
+    const yr=ym.slice(0,4);
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${mn[mo]}-${yr}</td><td class="pos">${fmt(d.inc)}</td><td class="neg">${fmt(d.exp)}</td><td class="${sav>=0?'pos':'neg'}">${sav<0?'-':''}${fmt(Math.abs(sav))}</td><td class="${parseFloat(rate)>=0?'pos':'neg'}">${rate}%</td><td>${d.cnt}</td><td>${sav<0?'<span class="badge badge-red">Deficit</span>':'<span class="badge badge-green">Surplus</span>'}</td>`;
+    tbody.appendChild(tr);
+  }
+}
+
+populateMonthlyTable(MONTHLY);
+
+// ── Charts ────────────────────────────────────────────────────
+const catColors=['#1e90ff','#00c97a','#f5b800','#ff4b55','#8b5cf6','#06b6d4','#f97316','#ec4899','#14b8a6','#a855f7','#ef4444','#6366f1'];
+
+new Chart(document.getElementById('typeCountChart'),{
+  type:'doughnut',
+  data:{labels:['Expense (497)','Income (50)'],datasets:[{data:[497,50],backgroundColor:['#ff4b55','#00c97a'],borderWidth:2,borderColor:'#0f1f3d'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:14,font:{size:12}}}}}
+});
+
+const mKeys=Object.keys(MONTHLY);
+const mLabels=mKeys.map(k=>ML[k]||k);
+const mInc=mKeys.map(k=>MONTHLY[k].inc);
+const mExp=mKeys.map(k=>MONTHLY[k].exp);
+
+new Chart(document.getElementById('monthlyIncExpChart'),{
+  type:'bar',
+  data:{labels:mLabels,datasets:[
+    {label:'Income',data:mInc,backgroundColor:'rgba(0,201,122,0.85)',borderColor:'#00c97a',borderWidth:1},
+    {label:'Expenses',data:mExp,backgroundColor:'rgba(255,75,85,0.85)',borderColor:'#ff4b55',borderWidth:1}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}
+});
+
+const mSav=mKeys.map(k=>MONTHLY[k].inc-MONTHLY[k].exp);
+const mRate=mKeys.map(k=>{const d=MONTHLY[k];return d.inc>0?+((d.inc-d.exp)/d.inc*100).toFixed(1):0;});
+
+new Chart(document.getElementById('monthlySavingsChart'),{
+  type:'line',
+  data:{labels:mLabels,datasets:[
+    {label:'Net Savings (\u20B9)',data:mSav,borderColor:'#1e90ff',backgroundColor:'rgba(30,144,255,0.1)',fill:true,tension:0.3,pointRadius:3},
+    {label:'Savings Rate (%)',data:mRate,borderColor:'#f5b800',borderDash:[4,4],yAxisID:'y2',tension:0.3,pointRadius:2}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{
+      x:{ticks:{font:{size:9},maxRotation:45}},
+      y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'},grid:{color:'rgba(30,48,86,0.5)'}},
+      y2:{position:'right',ticks:{callback:v=>v+'%'},grid:{display:false}}
+    }
+  }
+});
+
+new Chart(document.getElementById('categoryDonutChart'),{
+  type:'doughnut',
+  data:{labels:Object.keys(CATEGORIES),datasets:[{data:Object.values(CATEGORIES),backgroundColor:catColors,borderWidth:2,borderColor:'#0f1f3d'}]},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'right',labels:{padding:8,font:{size:10},boxWidth:12}},
+    tooltip:{callbacks:{label:function(c){return c.label+': \u20B9'+c.raw.toLocaleString('en-IN')+' ('+(c.raw/760025*100).toFixed(1)+'%)'}}}}}
+});
+
+new Chart(document.getElementById('top5CatChart'),{
+  type:'bar',
+  data:{labels:Object.keys(CATEGORIES).slice(0,5),datasets:[{label:'Total Spent (\u20B9)',data:Object.values(CATEGORIES).slice(0,5),backgroundColor:catColors.slice(0,5),borderWidth:0,borderRadius:5}]},
+  options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false}},
+    scales:{x:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}},y:{ticks:{font:{size:12}}}}}
+});
+
+new Chart(document.getElementById('catTrendChart'),{
+  type:'bar',
+  data:{labels:Object.keys(CAT_TREND),datasets:[
+    {label:'2024',data:Object.values(CAT_TREND).map(v=>v.y24),backgroundColor:'rgba(255,75,85,0.75)',borderRadius:3},
+    {label:'2025',data:Object.values(CAT_TREND).map(v=>v.y25),backgroundColor:'rgba(30,144,255,0.75)',borderRadius:3},
+    {label:'2026 (11mo)',data:Object.values(CAT_TREND).map(v=>v.y26),backgroundColor:'rgba(0,201,122,0.75)',borderRadius:3}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{x:{ticks:{font:{size:10}}},y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}
+});
+
+new Chart(document.getElementById('cityExpChart'),{
+  type:'bar',
+  data:{labels:Object.keys(CITIES_EXP),datasets:[{label:'Total Expenses (\u20B9)',data:Object.values(CITIES_EXP),backgroundColor:['#ff4b55','#f97316','#f5b800','#8b5cf6','#1e90ff'],borderRadius:5}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}
+});
+
+new Chart(document.getElementById('cityIncExpChart'),{
+  type:'bar',
+  data:{labels:Object.keys(CITIES_INC),datasets:[
+    {label:'Income',data:Object.values(CITIES_INC),backgroundColor:'rgba(0,201,122,0.85)',borderRadius:4},
+    {label:'Expenses',data:Object.values(CITIES_EXP),backgroundColor:'rgba(255,75,85,0.85)',borderRadius:4}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}
+});
+
+new Chart(document.getElementById('paymentDonutChart'),{
+  type:'doughnut',
+  data:{labels:Object.keys(PAYMENTS).map(k=>k+' ('+PAYMENTS[k].cnt+')'),
+    datasets:[{data:Object.values(PAYMENTS).map(v=>v.cnt),backgroundColor:['#1e90ff','#00c97a','#f5b800','#f97316','#8b5cf6'],borderWidth:2,borderColor:'#0f1f3d'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{padding:10,font:{size:11}}}}}
+});
+
+new Chart(document.getElementById('accountChart'),{
+  type:'bar',
+  data:{labels:Object.keys(ACCOUNTS),datasets:[{label:'Transactions',data:Object.values(ACCOUNTS).map(v=>v.cnt),backgroundColor:['#1e90ff','#00c97a','#f5b800','#ff4b55'],borderRadius:5}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+});
+
+new Chart(document.getElementById('yearlyChart'),{
+  type:'bar',
+  data:{labels:['2024','2025','2026 (11mo)'],datasets:[
+    {label:'Income',data:[394582,428916,383630],backgroundColor:'rgba(0,201,122,0.85)',borderRadius:6},
+    {label:'Expenses',data:[286392,252576,221057],backgroundColor:'rgba(255,75,85,0.85)',borderRadius:6},
+    {label:'Net Savings',data:[108190,176340,162573],backgroundColor:'rgba(30,144,255,0.85)',borderRadius:6}
+  ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}
+});
+
+new Chart(document.getElementById('histChart'),{
+  type:'bar',
+  data:{labels:['₹0-250','₹251-500','₹501-750','₹751-1K','₹1K-1.5K','₹1.5K-2K','₹2K-3K','₹3K-4K','₹4K-5K','₹5K-7.5K','₹7.5K+'],
+    datasets:[{label:'Transactions',data:[18,47,55,58,78,52,65,42,28,19,23],
+      backgroundColor:'rgba(30,144,255,0.75)',borderColor:'#1e90ff',borderWidth:1,borderRadius:3}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{beginAtZero:true}}}
+});
+
+// ── FILTERS ──────────────────────────────────────────────────
+function getFiltered(){
+  const yr=document.getElementById('f-year').value;
+  const mo=document.getElementById('f-month').value;
+  let f={...MONTHLY};
+  if(yr!=='all') f=Object.fromEntries(Object.entries(f).filter(([k])=>k.startsWith(yr)));
+  if(mo!=='all') f=Object.fromEntries(Object.entries(f).filter(([k])=>k.slice(5)===mo));
+  return f;
+}
+
+function updateKPIs(data){
+  let ti=0,te=0,tc=0;
+  for(const d of Object.values(data)){ti+=d.inc;te+=d.exp;tc+=d.cnt;}
+  const s=ti-te;
+  const r=ti>0?(s/ti*100).toFixed(2):'0.00';
+  const months=Math.max(Object.keys(data).length,1);
+  document.getElementById('kpi-income').textContent=fmt(ti);
+  document.getElementById('kpi-expense').textContent=fmt(te);
+  document.getElementById('kpi-savings').textContent=fmt(s);
+  document.getElementById('kpi-rate').textContent=r+'%';
+  document.getElementById('kpi-txn').textContent=tc;
+  document.getElementById('kpi-avg').textContent=fmt(te/months);
+}
+
+function applyFilters(){
+  const f=getFiltered();
+  updateKPIs(f);
+  populateMonthlyTable(f);
+  const keys=Object.keys(f);
+  const lbs=keys.map(k=>ML[k]||k);
+  ['monthlyIncExpChart','monthlySavingsChart'].forEach(id=>{Chart.getChart(document.getElementById(id))?.destroy();});
+  new Chart(document.getElementById('monthlyIncExpChart'),{type:'bar',data:{labels:lbs,datasets:[
+    {label:'Income',data:keys.map(k=>f[k].inc),backgroundColor:'rgba(0,201,122,0.85)',borderColor:'#00c97a',borderWidth:1},
+    {label:'Expenses',data:keys.map(k=>f[k].exp),backgroundColor:'rgba(255,75,85,0.85)',borderColor:'#ff4b55',borderWidth:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'}}}}});
+  const sv=keys.map(k=>f[k].inc-f[k].exp);
+  const rt=keys.map(k=>f[k].inc>0?+((f[k].inc-f[k].exp)/f[k].inc*100).toFixed(1):0);
+  new Chart(document.getElementById('monthlySavingsChart'),{type:'line',data:{labels:lbs,datasets:[
+    {label:'Net Savings (\u20B9)',data:sv,borderColor:'#1e90ff',backgroundColor:'rgba(30,144,255,0.1)',fill:true,tension:0.3,pointRadius:3},
+    {label:'Savings Rate (%)',data:rt,borderColor:'#f5b800',borderDash:[4,4],yAxisID:'y2',tension:0.3,pointRadius:2}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+    scales:{x:{ticks:{font:{size:9},maxRotation:45}},y:{ticks:{callback:v=>'₹'+Math.round(v/1000)+'k'},grid:{color:'rgba(30,48,86,0.5)'}},
+    y2:{position:'right',ticks:{callback:v=>v+'%'},grid:{display:false}}}}});
+}
+
+function resetFilters(){
+  ['f-year','f-month','f-type','f-cat','f-city','f-pay','f-acc'].forEach(id=>{document.getElementById(id).value='all';});
+  updateKPIs(MONTHLY);
+  populateMonthlyTable(MONTHLY);
+  applyFilters();
+}
+
+// Nav scroll highlight
+const sections=document.querySelectorAll('.section[id]');
+const navLinks=document.querySelectorAll('.nav a');
+window.addEventListener('scroll',()=>{
+  let cur='';
+  sections.forEach(s=>{if(window.scrollY>=s.offsetTop-80)cur=s.id;});
+  navLinks.forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#'+cur);});
+});
+</script>
+</body>
+</html>
